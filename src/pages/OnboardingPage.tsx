@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { ArrowRight, Building2, HardHat, Loader2, LogOut, UserCheck, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { registerUserAccount } from '../services/firestoreService';
-import { confirmRegistrationPhoneProofApi } from '../services/apiClient';
 import type { AccountRole } from '../types';
 import {
   BB_EASE,
@@ -11,10 +10,6 @@ import {
   GlassAmbientBackdrop,
   MagneticButton,
 } from '../components/ui/MotionPrimitives';
-import {
-  TwilioVerifyOtpCard,
-  type VerifiedPhoneState,
-} from '../components/TwilioVerifyOtpCard';
 import { AgnesFloatingCompanion, useAgnesHoverContext } from '../components/agnes';
 import { useTheme } from '../hooks/useTheme';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -40,7 +35,6 @@ export function OnboardingPage() {
   const [dailyWageInr, setDailyWageInr] = useState('950');
   const [phone, setPhone] = useState(firebaseUser?.phoneNumber || '+91');
   const [city, setCity] = useState('Bengaluru');
-  const [verifiedPhone, setVerifiedPhone] = useState<VerifiedPhoneState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +82,6 @@ export function OnboardingPage() {
 
   const isWorkerPortal = role === 'worker';
   const isWorkerLight = isWorkerPortal || !isDark;
-  const requiresPhoneOtp = false;
 
   const handleSelectPersona = (nextPersona: OnboardingPersonaChoice) => {
     if (nextPersona === personaChoice) return;
@@ -112,11 +105,6 @@ export function OnboardingPage() {
       if (dailyWageInr === '650') {
         setDailyWageInr('950');
       }
-    }
-
-    // Reset Twilio Verify proof only if switching underlying AccountRole
-    if (nextRole !== prevRole && verifiedPhone && verifiedPhone.source !== 'firebase_phone_auth') {
-      setVerifiedPhone(null);
     }
   };
 
@@ -142,35 +130,13 @@ export function OnboardingPage() {
       return;
     }
 
-    if (requiresPhoneOtp && !verifiedPhone) {
-      setError(
-        `Please verify your mobile number via 6-digit SMS OTP before completing ${
-          isDihadiMode ? 'profile-less dihadi worker' : role
-        } registration.`,
-      );
-      return;
-    }
-
     setSubmitting(true);
     setError(null);
     try {
-      let trustedPhoneE164 = phone.trim();
-      let phoneVerified = false;
-      let phoneVerifiedAt = '';
-      let phoneVerificationAttestation = '';
-
-      // Server-side authoritative verification gate: never trust client React state alone.
-      if (requiresPhoneOtp || verifiedPhone) {
-        const serverProof = await confirmRegistrationPhoneProofApi({
-          phone: verifiedPhone?.phoneE164 || phone.trim(),
-          role,
-          verificationToken: verifiedPhone?.verificationToken,
-        });
-        trustedPhoneE164 = serverProof.phoneE164;
-        phoneVerified = serverProof.phoneVerified;
-        phoneVerifiedAt = serverProof.phoneVerifiedAt;
-        phoneVerificationAttestation = serverProof.phoneVerificationAttestation;
-      }
+      const trustedPhoneE164 = phone.trim();
+      const phoneVerified = false;
+      const phoneVerifiedAt = '';
+      const phoneVerificationAttestation = '';
 
       const parsedSkills =
         role === 'worker' && !isDihadiMode
@@ -798,11 +764,9 @@ export function OnboardingPage() {
         state={
           error
             ? 'error'
-            : verifiedPhone
-              ? 'success'
-              : wageValidation?.severity === 'warning' || phoneValidation.severity === 'warning'
-                ? 'warning'
-                : 'idle'
+            : wageValidation?.severity === 'warning' || phoneValidation.severity === 'warning'
+              ? 'warning'
+              : 'idle'
         }
         theme={isWorkerLight ? 'light' : 'dark'}
         role="guest"

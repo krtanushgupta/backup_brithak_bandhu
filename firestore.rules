@@ -31,6 +31,11 @@ service cloud.firestore {
       );
     }
 
+    // Narrowly scoped exclusive demo admin account for presentation & sample-data seeding.
+    function isDemoAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'krtanushgupta@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -530,7 +535,7 @@ service cloud.firestore {
         && isValidId(contractorId)
         && isValidContractorProfile(incoming())
         && incoming().createdByUid == request.auth.uid
-        && (incoming().userId == request.auth.uid || incoming().builderId == request.auth.uid || isAdmin())
+        && (incoming().userId == request.auth.uid || incoming().builderId == request.auth.uid || isAdmin() || isDemoAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
@@ -573,7 +578,7 @@ service cloud.firestore {
         && isValidId(workerId)
         && isValidWorkerProfile(incoming())
         && incoming().createdByUid == request.auth.uid
-        && (incoming().userId == request.auth.uid || incoming().contractorId == request.auth.uid || isAdmin())
+        && (incoming().userId == request.auth.uid || incoming().contractorId == request.auth.uid || isAdmin() || isDemoAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
@@ -609,7 +614,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(projectId)
         && isValidProject(incoming())
-        && (incoming().builderId == request.auth.uid || isAdmin())
+        && (incoming().builderId == request.auth.uid || isAdmin() || isDemoAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()

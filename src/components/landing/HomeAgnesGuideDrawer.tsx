@@ -89,7 +89,7 @@ export const AGNES_TOUR_STOPS: TourStop[] = [
     sectionId: 'meet-agnes',
     mood: 'success',
     explanation:
-      'Once signed in with Google or Phone OTP, Agnes connects to our authenticated backend scoped strictly to your authorized records for discrepancy audits and neutral dispute briefs.',
+      'Once signed in with Google, Agnes connects to our authenticated backend scoped strictly to your authorized records for discrepancy audits and neutral dispute briefs.',
     keyTakeaway:
       'Agnes never fabricates approvals or overrides human decisions—every audit logs to an append-only trail.',
   },
@@ -132,7 +132,7 @@ const CONTEXT_TOPICS: TopicGuide[] = [
     id: 'ai',
     label: 'How do I use live Agnes AI?',
     summary:
-      'Live streaming Agnes AI operates behind authenticated server endpoints scoped strictly to your role’s authorized records. Sign in with Google or Phone OTP to launch the live assistant.',
+      'Live streaming Agnes AI operates behind authenticated server endpoints scoped strictly to your role’s authorized records. Sign in with Google to launch the live assistant.',
     sectionId: 'meet-agnes',
     mood: 'idle',
   },
@@ -451,17 +451,6 @@ export function HomeAgnesGuideDrawer({
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Sign in with Google</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onSignInPhone();
-                }}
-                className="px-3.5 py-2 rounded-lg bg-[#FAFAF9] hover:bg-[#F5F5F4] border border-[#E7E5E4] text-[#171717] dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.12] dark:text-zinc-100 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Smartphone className="w-3.5 h-3.5 text-[#737373] dark:text-zinc-400" />
-                <span>Phone OTP Sign-In</span>
               </button>
             </div>
           </div>

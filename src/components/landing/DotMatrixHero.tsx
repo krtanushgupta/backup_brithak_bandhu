@@ -604,15 +604,6 @@ export function DotMatrixHero({
 
               <button
                 type="button"
-                onClick={onPhoneOtp}
-                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-white/92 dark:bg-[#0F1018]/90 hover:bg-[#FFF7ED] dark:hover:bg-[#171824] border border-[#E7E5E4] hover:border-[#FED7AA] dark:border-white/[0.14] text-[#171717] dark:text-zinc-100 text-sm font-semibold inline-flex items-center gap-2 shadow-[0_8px_24px_-12px_rgba(234,88,12,0.2)] dark:shadow-none transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Smartphone className="w-4 h-4 text-[#EA580C] dark:text-red-400" />
-                <span>Phone OTP Login</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => onOpenAgnesTour('overview')}
                 className="min-h-[46px] px-4 py-2.5 rounded-xl text-[#9A3412] dark:text-zinc-300 hover:text-[#171717] dark:hover:text-white hover:bg-[#FFF7ED] dark:hover:bg-white/[0.06] text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >

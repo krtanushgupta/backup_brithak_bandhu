@@ -1226,4 +1226,237 @@ export function WageTrendLineChart({
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* 8. Attendance Overview Donut Chart (Verified / Pending / Flagged-Absent)   */
+/* -------------------------------------------------------------------------- */
+
+interface AttendanceOverviewDonutChartProps {
+  attendance: AttendanceRecord[];
+  title?: string;
+  subtitle?: string;
+}
+
+export function AttendanceOverviewDonutChart({
+  attendance,
+  title = 'Attendance Overview',
+  subtitle = 'Present/verified, pending review, and absent/flagged shifts',
+}: AttendanceOverviewDonutChartProps) {
+  const { theme, isDark } = useTheme();
+
+  const stats = useMemo(() => {
+    let verified = 0;
+    let pending = 0;
+    let absentOrFlagged = 0;
+
+    for (const a of attendance) {
+      if (a.status === 'Verified' || a.locked || a.otpVerified) {
+        verified += 1;
+      } else if (a.status === 'Flagged') {
+        absentOrFlagged += 1;
+      } else {
+        pending += 1;
+      }
+    }
+
+    const total = verified + pending + absentOrFlagged;
+    const segments = [
+      { key: 'verified', label: 'Present / Verified', value: verified, color: '#10B981' },
+      { key: 'pending', label: 'Pending / Marked', value: pending, color: '#F59E0B' },
+      { key: 'absent', label: 'Flagged / Disputed', value: absentOrFlagged, color: '#EF4444' },
+    ];
+    return { total, segments };
+  }, [attendance]);
+
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  let runningOffset = 0;
+
+  return (
+    <DotMatrixSurface
+      theme={theme}
+      accent="emerald"
+      className="p-6 rounded-2xl bb-glass-dark transition-colors hover:border-zinc-300 dark:hover:border-white/[0.17]"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+              {title}
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
+          </div>
+          <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        </div>
+
+        {stats.total === 0 ? (
+          <div className="py-10 px-4 text-center text-xs text-zinc-500 dark:text-zinc-400 border border-dashed border-zinc-200 dark:border-white/[0.08] rounded-xl">
+            No attendance records yet. Shifts will appear here once logged.
+          </div>
+        ) : (
+          <div className="flex items-center gap-6">
+            <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96" aria-label={title}>
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  fill="none"
+                  stroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'}
+                  strokeWidth="10"
+                />
+                {stats.segments.map((seg) => {
+                  if (seg.value === 0) return null;
+                  const frac = seg.value / stats.total;
+                  const dash = frac * circumference;
+                  const currentOffset = runningOffset;
+                  runningOffset += dash;
+                  return (
+                    <circle
+                      key={seg.key}
+                      cx="48"
+                      cy="48"
+                      r={radius}
+                      fill="none"
+                      stroke={seg.color}
+                      strokeWidth="10"
+                      strokeDasharray={`${dash} ${circumference - dash}`}
+                      strokeDashoffset={-currentOffset}
+                    />
+                  );
+                })}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
+                  {stats.total}
+                </span>
+                <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Shifts</span>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-2 text-xs">
+              {stats.segments.map((seg) => {
+                const pct = Math.round((seg.value / stats.total) * 100);
+                return (
+                  <div key={seg.key} className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: seg.color }}
+                      />
+                      {seg.label}
+                    </span>
+                    <span className="font-mono font-semibold text-zinc-900 dark:text-white tabular-nums">
+                      {seg.value} <span className="text-zinc-500 font-normal">({pct}%)</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </DotMatrixSurface>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 9. Wage Overview Bar Chart (Paid / Pending / Disputed)                     */
+/* -------------------------------------------------------------------------- */
+
+interface WageOverviewBarChartProps {
+  payments: PaymentRecord[];
+  disputes: DisputeRecord[];
+  title?: string;
+  subtitle?: string;
+}
+
+export function WageOverviewBarChart({
+  payments,
+  disputes,
+  title = 'Wage Overview',
+  subtitle = 'Recorded paid, pending, and disputed wage amounts',
+}: WageOverviewBarChartProps) {
+  const { theme } = useTheme();
+
+  const bars = useMemo(() => {
+    const paid = payments
+      .filter((p) => p.status === 'Successful')
+      .reduce((sum, p) => sum + (p.amountInr || 0), 0);
+    const pending = payments
+      .filter((p) => p.status === 'Created' || p.status === 'Pending' || p.status === 'Processing')
+      .reduce((sum, p) => sum + (p.amountInr || 0), 0);
+    const disputed =
+      payments
+        .filter((p) => p.status === 'Under Review' || p.status === 'Failed')
+        .reduce((sum, p) => sum + (p.amountInr || 0), 0) +
+      disputes
+        .filter(
+          (d) =>
+            d.status === 'Open' ||
+            d.status === 'Agnes Mediating' ||
+            d.status === 'Human Review Required',
+        )
+        .reduce((sum, d) => sum + (d.disputedAmountInr || 0), 0);
+
+    const max = Math.max(1, paid, pending, disputed);
+    const total = paid + pending + disputed;
+    return {
+      total,
+      items: [
+        { key: 'paid', label: 'Paid', amount: paid, pct: (paid / max) * 100, color: 'bg-emerald-500' },
+        { key: 'pending', label: 'Pending', amount: pending, pct: (pending / max) * 100, color: 'bg-amber-500' },
+        { key: 'disputed', label: 'Disputed', amount: disputed, pct: (disputed / max) * 100, color: 'bg-red-500' },
+      ],
+    };
+  }, [payments, disputes]);
+
+  return (
+    <DotMatrixSurface
+      theme={theme}
+      accent="neutral"
+      className="p-6 rounded-2xl bb-glass-dark transition-colors hover:border-zinc-300 dark:hover:border-white/[0.17]"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+              {title}
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
+          </div>
+          <CreditCard className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+        </div>
+
+        {bars.total === 0 ? (
+          <div className="py-10 px-4 text-center text-xs text-zinc-500 dark:text-zinc-400 border border-dashed border-zinc-200 dark:border-white/[0.08] rounded-xl">
+            No wage or payment records yet. Breakdowns populate from live Firestore records.
+          </div>
+        ) : (
+          <div className="space-y-3.5 pt-1">
+            {bars.items.map((item) => (
+              <div key={item.key} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">{item.label}</span>
+                  <span className="font-mono font-semibold text-zinc-900 dark:text-white tabular-nums">
+                    ₹{item.amount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-zinc-200/80 dark:bg-white/[0.07] overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    whileInView={{ width: `${item.amount > 0 ? Math.max(4, item.pct) : 0}%` }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.65, ease: BB_EASE }}
+                    className={`h-full rounded-full ${item.color}`}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </DotMatrixSurface>
+  );
+}
+
 export { Users };

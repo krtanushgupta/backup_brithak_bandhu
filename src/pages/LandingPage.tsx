@@ -15,7 +15,6 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { OpeningIntro } from '../components/OpeningIntro';
-import { PhoneOtpModal } from '../components/PhoneOtpModal';
 import { GlassAmbientBackdrop, ScrollProgressBar } from '../components/ui/MotionPrimitives';
 import { DotMatrixHero } from '../components/landing/DotMatrixHero';
 import {
@@ -343,9 +342,8 @@ export function LandingPage() {
                     Deploy verified attendance and transparent site wages today.
                   </h2>
                   <p className="text-sm sm:text-base text-[#737373] dark:text-zinc-400 leading-relaxed">
-                    Sign in with Google or Twilio SMS OTP to launch your Builder, Contractor, or
-                    Worker workspace with live Attendance OTPs, Razorpay &amp; cash ledgers, and
-                    Agnes AI.
+                    Sign in with Google to launch your Builder, Contractor, or Worker workspace with
+                    live attendance verification, cash &amp; digital ledgers, and Agnes AI.
                   </p>
                 </div>
 
@@ -360,17 +358,6 @@ export function LandingPage() {
                   >
                     <span>Get Started Free</span>
                     <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearAuthError();
-                      setPhoneModalOpen(true);
-                    }}
-                    className="px-6 py-3.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FFEDD5] dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-[#FED7AA] dark:border-white/[0.14] text-[#9A3412] dark:text-zinc-100 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <KeyRound className="w-4 h-4 text-[#EA580C] dark:text-red-400" />
-                    <span>Sign in with Phone OTP</span>
                   </button>
                 </div>
               </div>
@@ -513,19 +500,6 @@ export function LandingPage() {
                       </>
                     )}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthModalOpen(false);
-                      clearAuthError();
-                      setPhoneModalOpen(true);
-                    }}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FAFAF9] dark:bg-white/[0.04] hover:bg-[#FFF7ED] dark:hover:bg-white/[0.08] border border-[#E7E5E4] hover:border-[#FED7AA] dark:border-white/[0.12] text-[#171717] dark:text-zinc-100 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Smartphone className="w-4 h-4 text-[#EA580C] dark:text-zinc-400" />
-                    <span>Sign in with Phone OTP (SMS)</span>
-                  </button>
                 </div>
 
                 <div className="pt-4 border-t border-[#E7E5E4] dark:border-white/[0.08] space-y-2 text-xs text-[#737373] dark:text-zinc-400">
@@ -535,17 +509,7 @@ export function LandingPage() {
                   </div>
                   {configStatus && (
                     <p className="font-mono text-[11px] text-[#737373] dark:text-zinc-500">
-                      Twilio:{' '}
-                      <span
-                        className={
-                          configStatus.twilioVerifyConfigured
-                            ? 'text-[#15803D] dark:text-emerald-400'
-                            : 'text-[#B45309] dark:text-amber-400'
-                        }
-                      >
-                        {configStatus.twilioVerifyConfigured ? 'Ready' : 'Setup'}
-                      </span>{' '}
-                      · Razorpay:{' '}
+                      Razorpay:{' '}
                       <span
                         className={
                           configStatus.razorpayConfigured
@@ -573,9 +537,6 @@ export function LandingPage() {
           </div>,
           document.body,
         )}
-
-      {/* EXISTING PHONE OTP MODAL */}
-      <PhoneOtpModal open={phoneModalOpen} onClose={() => setPhoneModalOpen(false)} />
     </div>
   );
 }

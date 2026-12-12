@@ -24,7 +24,7 @@ function getContextualTip(role: AccountRole | 'guest', activeSection: string): C
       summary:
         'Explore how Builders, Contractors, and Workers share verified attendance, transparent wages, and structured dispute resolution.',
       bullets: [
-        'Use Google Sign-In or verified Phone OTP (+91 E.164 format) to enter your role workspace.',
+        'Use Google Sign-In to enter your role workspace.',
         'Switch between Light and Dark Mode anytime from the header toggle — your preference saves automatically.',
       ],
     },

@@ -1543,21 +1543,35 @@ export async function bootstrapConnectedSiteWorkspace(params: {
   uid: string;
   displayName: string;
   role: AccountRole;
-}) {
+}): Promise<{ alreadySeeded: boolean }> {
+  const uidSlug = params.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || 'demo';
+
+  const projectPrimaryId = `demo_proj_horizon_${uidSlug}`;
+  const projectSecondaryId = `demo_proj_metro_${uidSlug}`;
+  const contractorPrimaryId = `demo_ctr_deshmukh_${uidSlug}`;
+  const contractorSecondaryId = `demo_ctr_naidu_${uidSlug}`;
+  const skilledWorkerDocId = `demo_wrk_ramesh_${uidSlug}`;
+  const skilledCarpenterDocId = `demo_wrk_imran_${uidSlug}`;
+  const dihadiWorkerDocId = `demo_wrk_sunil_${uidSlug}`;
+  const skilledAssignmentId = `demo_asgn_ramesh_${uidSlug}`;
+  const carpenterAssignmentId = `demo_asgn_imran_${uidSlug}`;
+  const dihadiAssignmentId = `demo_asgn_sunil_${uidSlug}`;
+
+  // Idempotency guard: if the deterministic primary demo site already exists,
+  // return cleanly instead of creating duplicate sites/workers/attendance/payments.
+  try {
+    const existingPrimary = await getDoc(doc(db, 'projects', projectPrimaryId));
+    if (existingPrimary.exists()) {
+      return { alreadySeeded: true };
+    }
+  } catch (err) {
+    // Continue if get returns permission-denied on non-existent doc under strict get rules
+    console.warn('[Brithak Bandhu] Demo seed existence check skipped:', err);
+  }
+
   const ts = serverTimestamp();
   const todayKey = getTodayDateKey();
   const yesterdayKey = getYesterdayDateKey();
-
-  const projectPrimaryId = makeDocId('proj');
-  const projectSecondaryId = makeDocId('proj');
-  const contractorPrimaryId = makeDocId('ctr');
-  const contractorSecondaryId = makeDocId('ctr');
-  const skilledWorkerDocId = makeDocId('wrk');
-  const skilledCarpenterDocId = makeDocId('wrk');
-  const dihadiWorkerDocId = makeDocId('wrk');
-  const skilledAssignmentId = makeDocId('asgn');
-  const carpenterAssignmentId = makeDocId('asgn');
-  const dihadiAssignmentId = makeDocId('asgn');
 
   const lockedSkilledAttId = makeDeterministicAttendanceId(skilledAssignmentId, yesterdayKey);
   const lockedCarpenterAttId = makeDeterministicAttendanceId(carpenterAssignmentId, yesterdayKey);
@@ -1565,14 +1579,14 @@ export async function bootstrapConnectedSiteWorkspace(params: {
   const todaySkilledAttId = makeDeterministicAttendanceId(skilledAssignmentId, todayKey);
   const todayDihadiAttId = makeDeterministicAttendanceId(dihadiAssignmentId, todayKey);
 
-  const skilledWorkRecordId = makeDocId('wrkrec');
-  const dihadiWorkRecordId = makeDocId('wrkrec');
-  const skilledPaymentId = makeDocId('pay');
-  const dihadiPaymentId = makeDocId('pay');
-  const skilledPaymentEventId = makeDocId('pevt');
-  const dihadiPaymentEventId = makeDocId('pevt');
-  const skilledDisputeId = makeDocId('disp');
-  const dihadiDisputeId = makeDocId('disp');
+  const skilledWorkRecordId = `demo_wrkrec_ramesh_${uidSlug}`;
+  const dihadiWorkRecordId = `demo_wrkrec_sunil_${uidSlug}`;
+  const skilledPaymentId = `demo_pay_ramesh_${uidSlug}`;
+  const dihadiPaymentId = `demo_pay_sunil_${uidSlug}`;
+  const skilledPaymentEventId = `demo_pevt_ramesh_${uidSlug}`;
+  const dihadiPaymentEventId = `demo_pevt_sunil_${uidSlug}`;
+  const skilledDisputeId = `demo_disp_ramesh_${uidSlug}`;
+  const dihadiDisputeId = `demo_disp_sunil_${uidSlug}`;
 
   const builderDisplay =
     params.role === 'builder' ? clamp(params.displayName, 100) : 'Rajeshwar Kulkarni · Apex Infra';
@@ -2034,6 +2048,7 @@ export async function bootstrapConnectedSiteWorkspace(params: {
         updatedAt: serverTimestamp(),
       }),
     ]);
+    return { alreadySeeded: false };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `attendance/${lockedSkilledAttId}`);
   }

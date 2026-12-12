@@ -95,11 +95,11 @@ import { useTheme } from '../hooks/useTheme';
 import { StatusText } from '../components/StatusText';
 import {
   AgnesContextualPanel,
+  AttendanceOverviewDonutChart,
   AttendanceTrendChart,
   SiteActivityTimeline,
-  SitePerformanceChart,
   WageExpenditureSummary,
-  WageTrendLineChart,
+  WageOverviewBarChart,
   WorkforceDistributionChart,
   type WorkforceSlice,
 } from '../components/CommandCharts';
@@ -905,14 +905,16 @@ export function ContractorDashboard() {
     if (!uid || !account) return;
     setLoading(true);
     try {
-      await bootstrapConnectedSiteWorkspace({
+      const result = await bootstrapConnectedSiteWorkspace({
         uid,
         displayName: account.displayName,
         role: 'contractor',
       });
       setFeedback({
         type: 'ok',
-        text: 'Development sample site (CR-HTB-26), worker roster, and shift records loaded.',
+        text: result.alreadySeeded
+          ? 'Demo sample workspace is already loaded (no duplicate records created).'
+          : 'Development sample site (CR-HTB-26), worker roster, and shift records loaded.',
       });
       await loadData();
     } catch (err) {
@@ -1558,27 +1560,21 @@ export function ContractorDashboard() {
                     </div>
                   </div>
 
-                  {/* Row 1.5: Uniform Site Allocation Performance & 7-Day Wage Trend */}
+                  {/* Clean Analytics Overview: Attendance Overview Donut & Wage Overview Bar */}
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                     <div className="xl:col-span-6">
-                      <SitePerformanceChart
-                        projects={scopedProjects}
-                        assignments={scopedAssignments}
+                      <AttendanceOverviewDonutChart
                         attendance={scopedAttendance}
-                        payments={scopedPayments}
-                        title="Site Allocation & Performance"
-                        subtitle="Crew allocation, verified shift rate, and accrued wages per assigned site"
-                        onSelectSite={(id) =>
-                          setSelectedProjectId(id === selectedProjectId ? 'all' : id)
-                        }
+                        title="Attendance Overview"
+                        subtitle="Present/verified, pending review, and flagged/disputed shifts"
                       />
                     </div>
                     <div className="xl:col-span-6">
-                      <WageTrendLineChart
-                        attendance={scopedAttendance}
+                      <WageOverviewBarChart
                         payments={scopedPayments}
-                        title="Attendance & Wage Trend (7 Days)"
-                        subtitle="Daily accrued crew wages compared against verified payouts"
+                        disputes={scopedDisputes}
+                        title="Wage Overview"
+                        subtitle="Recorded paid, pending, and disputed wage amounts"
                       />
                     </div>
                   </div>

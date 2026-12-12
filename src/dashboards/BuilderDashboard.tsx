@@ -84,11 +84,11 @@ import { useTheme } from '../hooks/useTheme';
 import { StatusText } from '../components/StatusText';
 import {
   AgnesContextualPanel,
+  AttendanceOverviewDonutChart,
   AttendanceTrendChart,
   SiteActivityTimeline,
-  SitePerformanceChart,
   WageExpenditureSummary,
-  WageTrendLineChart,
+  WageOverviewBarChart,
   WorkforceDistributionChart,
   type WorkforceSlice,
 } from '../components/CommandCharts';
@@ -649,18 +649,28 @@ export function BuilderDashboard() {
     if (!uid || !account) return;
     setLoading(true);
     try {
-      await bootstrapConnectedSiteWorkspace({
+      const result = await bootstrapConnectedSiteWorkspace({
         uid,
         displayName: account.displayName,
         role: 'builder',
       });
       setFeedback({
         type: 'ok',
-        text: 'Development sample site (CR-HTB-26) created in Firestore with contractor, shift, and work record.',
+        text: result.alreadySeeded
+          ? 'Demo sample workspace is already loaded (no duplicate records created).'
+          : 'Development sample site (CR-HTB-26) created in Firestore with contractor, shift, and work record.',
       });
       await loadData();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Bootstrap failed.' });
+      const raw = err instanceof Error ? err.message : 'Bootstrap failed.';
+      let readable = raw;
+      try {
+        const parsed = JSON.parse(raw) as { error?: string; path?: string };
+        if (parsed.error) readable = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ''}`;
+      } catch {
+        // plain error message
+      }
+      setFeedback({ type: 'err', text: readable });
       setLoading(false);
     }
   };
@@ -1584,25 +1594,21 @@ export function BuilderDashboard() {
                     </div>
                   </section>
 
-                  {/* Site Performance & 7-Day Wage Trend Analytics */}
+                  {/* Clean Analytics Overview: Attendance Overview Donut & Wage Overview Bar */}
                   <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                     <div className="xl:col-span-6">
-                      <SitePerformanceChart
-                        projects={scopedProjects}
-                        assignments={scopedAssignments}
+                      <AttendanceOverviewDonutChart
                         attendance={scopedAttendance}
-                        payments={scopedPayments}
-                        title="Site Performance Comparison"
-                        subtitle="Verified attendance rate, headcount, and accrued wages per site"
-                        onSelectSite={openProjectDetail}
+                        title="Attendance Overview"
+                        subtitle="Present/verified, pending review, and flagged/disputed shifts"
                       />
                     </div>
                     <div className="xl:col-span-6">
-                      <WageTrendLineChart
-                        attendance={scopedAttendance}
+                      <WageOverviewBarChart
                         payments={scopedPayments}
-                        title="Attendance & Wage Trend (7 Days)"
-                        subtitle="Daily accrued shift wages compared against verified payouts"
+                        disputes={scopedDisputes}
+                        title="Wage Overview"
+                        subtitle="Recorded paid, pending, and disputed wage amounts"
                       />
                     </div>
                   </section>
