@@ -1593,121 +1593,152 @@ export async function bootstrapConnectedSiteWorkspace(params: {
   const contractorDisplay =
     params.role === 'contractor' ? clamp(params.displayName, 100) : 'Deshmukh Civil Works LLP';
 
-  // Step 1: Commit projects, contractors, and workers (2 Skilled + 1 Profile-Less Dihadi)
-  const projectsBatch = writeBatch(db);
-  projectsBatch.set(doc(db, 'projects', projectPrimaryId), {
-    builderId: params.uid,
-    builderName: builderDisplay,
-    name: 'CodeRED Horizon Tower — Block B',
-    siteLocation: 'Whitefield East Corridor, Bengaluru',
-    siteCode: 'CR-HTB-26',
-    budgetInr: 45000000,
-    progressPercent: 48,
-    status: 'Active',
-    contractorIds: [params.uid, contractorPrimaryId],
-    workerIds: [params.uid, skilledWorkerDocId, skilledCarpenterDocId],
-    createdAt: ts,
-    updatedAt: ts,
-  });
+  // Step 1: Idempotently create projects, contractors, and workers (2 Skilled + 1 Profile-Less Dihadi)
+  // Writing per-document and skipping existing docs avoids failing `allow update` createdAt equality
+  // checks on partial retries and reports the exact failing collection/doc path if rules reject a write.
+  const step1Docs: Array<{ col: string; id: string; data: Record<string, unknown> }> = [
+    {
+      col: 'projects',
+      id: projectPrimaryId,
+      data: {
+        builderId: params.uid,
+        builderName: builderDisplay,
+        name: 'CodeRED Horizon Tower — Block B',
+        siteLocation: 'Whitefield East Corridor, Bengaluru',
+        siteCode: 'CR-HTB-26',
+        budgetInr: 45000000,
+        progressPercent: 48,
+        status: 'Active',
+        contractorIds: [params.uid, contractorPrimaryId],
+        workerIds: [params.uid, skilledWorkerDocId, skilledCarpenterDocId],
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'projects',
+      id: projectSecondaryId,
+      data: {
+        builderId: params.uid,
+        builderName: builderDisplay,
+        name: 'Metro Depot Phase II — Pier Yard',
+        siteLocation: 'Hebbal Outer Ring Road, Bengaluru',
+        siteCode: 'MD-PY2-26',
+        budgetInr: 28000000,
+        progressPercent: 64,
+        status: 'Active',
+        contractorIds: [params.uid, contractorSecondaryId],
+        workerIds: [params.uid, dihadiWorkerDocId],
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'contractors',
+      id: contractorPrimaryId,
+      data: {
+        userId: contractorPrimaryId,
+        createdByUid: params.uid,
+        builderId: params.uid,
+        displayName: 'Vikram Deshmukh',
+        firmName: 'Deshmukh Civil Works LLP',
+        specialization: 'RCC & Structural Framing',
+        isOpenForAssignment: false,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'contractors',
+      id: contractorSecondaryId,
+      data: {
+        userId: contractorSecondaryId,
+        createdByUid: params.uid,
+        builderId: params.uid,
+        displayName: 'Suresh Naidu',
+        firmName: 'Naidu Site Logistics',
+        specialization: 'Formwork & Daily Dihadi Crew',
+        isOpenForAssignment: false,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'workers',
+      id: skilledWorkerDocId,
+      data: {
+        userId: skilledWorkerDocId,
+        createdByUid: params.uid,
+        contractorId: params.uid,
+        builderId: params.uid,
+        displayName: 'Ramesh Kumar Yadav',
+        trade: 'Structural Steel & Bar Bending',
+        workerCategory: 'skilled',
+        skills: ['Rebar Tying', 'Stirrup Bending', 'Blueprint Reading', 'Column Alignment'],
+        experienceYears: 7,
+        workProfileSummary:
+          '7+ years RCC bar-bending and structural column cage specialist across Bengaluru towers.',
+        dailyWageInr: 950,
+        verificationStatus: 'Verified',
+        isOpenForAssignment: false,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'workers',
+      id: skilledCarpenterDocId,
+      data: {
+        userId: skilledCarpenterDocId,
+        createdByUid: params.uid,
+        contractorId: params.uid,
+        builderId: params.uid,
+        displayName: 'Imran Ansari',
+        trade: 'Formwork & Shuttering Carpenter',
+        workerCategory: 'skilled',
+        skills: ['Slab Shuttering', 'Centering', 'Plumb Leveling'],
+        experienceYears: 5,
+        workProfileSummary: '5 years commercial slab shuttering and high-rise formwork installation.',
+        dailyWageInr: 880,
+        verificationStatus: 'Verified',
+        isOpenForAssignment: false,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+    {
+      col: 'workers',
+      id: dihadiWorkerDocId,
+      data: {
+        userId: dihadiWorkerDocId,
+        createdByUid: params.uid,
+        contractorId: params.uid,
+        builderId: params.uid,
+        displayName: 'Sunil Paswan',
+        trade: 'Daily-Wage Dihadi Helper (Zero-Profile)',
+        workerCategory: 'profileless_dihadi',
+        skills: [],
+        experienceYears: 0,
+        workProfileSummary: '',
+        dailyWageInr: 650,
+        verificationStatus: 'Pending',
+        isOpenForAssignment: false,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    },
+  ];
 
-  projectsBatch.set(doc(db, 'projects', projectSecondaryId), {
-    builderId: params.uid,
-    builderName: builderDisplay,
-    name: 'Metro Depot Phase II — Pier Yard',
-    siteLocation: 'Hebbal Outer Ring Road, Bengaluru',
-    siteCode: 'MD-PY2-26',
-    budgetInr: 28000000,
-    progressPercent: 64,
-    status: 'Active',
-    contractorIds: [params.uid, contractorSecondaryId],
-    workerIds: [params.uid, dihadiWorkerDocId],
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  projectsBatch.set(doc(db, 'contractors', contractorPrimaryId), {
-    userId: contractorPrimaryId,
-    createdByUid: params.uid,
-    builderId: params.uid,
-    displayName: 'Vikram Deshmukh',
-    firmName: 'Deshmukh Civil Works LLP',
-    specialization: 'RCC & Structural Framing',
-    isOpenForAssignment: false,
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  projectsBatch.set(doc(db, 'contractors', contractorSecondaryId), {
-    userId: contractorSecondaryId,
-    createdByUid: params.uid,
-    builderId: params.uid,
-    displayName: 'Suresh Naidu',
-    firmName: 'Naidu Site Logistics',
-    specialization: 'Formwork & Daily Dihadi Crew',
-    isOpenForAssignment: false,
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  projectsBatch.set(doc(db, 'workers', skilledWorkerDocId), {
-    userId: skilledWorkerDocId,
-    createdByUid: params.uid,
-    contractorId: params.uid,
-    builderId: params.uid,
-    displayName: 'Ramesh Kumar Yadav',
-    trade: 'Structural Steel & Bar Bending',
-    workerCategory: 'skilled',
-    skills: ['Rebar Tying', 'Stirrup Bending', 'Blueprint Reading', 'Column Alignment'],
-    experienceYears: 7,
-    workProfileSummary:
-      '7+ years RCC bar-bending and structural column cage specialist across Bengaluru towers.',
-    dailyWageInr: 950,
-    verificationStatus: 'Verified',
-    isOpenForAssignment: false,
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  projectsBatch.set(doc(db, 'workers', skilledCarpenterDocId), {
-    userId: skilledCarpenterDocId,
-    createdByUid: params.uid,
-    contractorId: params.uid,
-    builderId: params.uid,
-    displayName: 'Imran Ansari',
-    trade: 'Formwork & Shuttering Carpenter',
-    workerCategory: 'skilled',
-    skills: ['Slab Shuttering', 'Centering', 'Plumb Leveling'],
-    experienceYears: 5,
-    workProfileSummary: '5 years commercial slab shuttering and high-rise formwork installation.',
-    dailyWageInr: 880,
-    verificationStatus: 'Verified',
-    isOpenForAssignment: false,
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  projectsBatch.set(doc(db, 'workers', dihadiWorkerDocId), {
-    userId: dihadiWorkerDocId,
-    createdByUid: params.uid,
-    contractorId: params.uid,
-    builderId: params.uid,
-    displayName: 'Sunil Paswan',
-    trade: 'Daily-Wage Dihadi Helper (Zero-Profile)',
-    workerCategory: 'profileless_dihadi',
-    skills: [],
-    experienceYears: 0,
-    workProfileSummary: '',
-    dailyWageInr: 650,
-    verificationStatus: 'Pending',
-    isOpenForAssignment: false,
-    createdAt: ts,
-    updatedAt: ts,
-  });
-
-  try {
-    await projectsBatch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `projects/${projectPrimaryId}`);
+  for (const entry of step1Docs) {
+    const docRef = doc(db, entry.col, entry.id);
+    const docPath = `${entry.col}/${entry.id}`;
+    try {
+      const snap = await getDoc(docRef);
+      if (snap.exists()) continue;
+      await setDoc(docRef, entry.data);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, docPath);
+    }
   }
 
   // Step 2: Commit interconnected siteAssignments (2 Skilled + 1 Profile-Less Dihadi)

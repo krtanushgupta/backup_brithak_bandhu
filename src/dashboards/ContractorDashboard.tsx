@@ -97,7 +97,9 @@ import {
   AgnesContextualPanel,
   AttendanceOverviewDonutChart,
   AttendanceTrendChart,
+  AttendanceTrendLineChart,
   SiteActivityTimeline,
+  SitePerformanceChart,
   WageExpenditureSummary,
   WageOverviewBarChart,
   WorkforceDistributionChart,
@@ -285,6 +287,26 @@ export function ContractorDashboard() {
       if (asgn[0] && !attAssignmentId) setAttAssignmentId(asgn[0].id);
       if (asgn[0] && !workAssignmentId) setWorkAssignmentId(asgn[0].id);
       if (asgn[0] && !payAssignmentId) setPayAssignmentId(asgn[0].id);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      let readable = 'Unable to load workspace data from Firestore.';
+      try {
+        const parsed = JSON.parse(raw) as { error?: string; path?: string };
+        if (parsed.error?.toLowerCase().includes('permission')) {
+          readable =
+            'Firestore permission denied on backup-d561c. Publish firestore.rules in Firebase Console → Firestore Database → Rules, then reload.';
+        } else if (parsed.error) {
+          readable = `Firestore error${parsed.path ? ` (${parsed.path})` : ''}: ${parsed.error}`;
+        }
+      } catch {
+        if (raw.toLowerCase().includes('permission')) {
+          readable =
+            'Firestore permission denied on backup-d561c. Publish firestore.rules in Firebase Console → Firestore Database → Rules, then reload.';
+        } else if (raw) {
+          readable = raw;
+        }
+      }
+      setFeedback({ type: 'err', text: readable });
     } finally {
       setLoading(false);
     }
@@ -1560,13 +1582,13 @@ export function ContractorDashboard() {
                     </div>
                   </div>
 
-                  {/* Clean Analytics Overview: Attendance Overview Donut & Wage Overview Bar */}
+                  {/* Unified Analytics Suite: Attendance Overview, Wage Overview, Site Allocation & Attendance Trend */}
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                     <div className="xl:col-span-6">
                       <AttendanceOverviewDonutChart
                         attendance={scopedAttendance}
                         title="Attendance Overview"
-                        subtitle="Present/verified, pending review, and flagged/disputed shifts"
+                        subtitle="Present/verified, pending review, and flagged shifts"
                       />
                     </div>
                     <div className="xl:col-span-6">
@@ -1575,6 +1597,26 @@ export function ContractorDashboard() {
                         disputes={scopedDisputes}
                         title="Wage Overview"
                         subtitle="Recorded paid, pending, and disputed wage amounts"
+                      />
+                    </div>
+                    <div className="xl:col-span-6">
+                      <SitePerformanceChart
+                        projects={scopedProjects}
+                        assignments={scopedAssignments}
+                        attendance={scopedAttendance}
+                        payments={scopedPayments}
+                        title="Site Allocation"
+                        subtitle="Workers assigned and shift verification across construction sites"
+                        onSelectSite={(id) =>
+                          setSelectedProjectId(id === selectedProjectId ? 'all' : id)
+                        }
+                      />
+                    </div>
+                    <div className="xl:col-span-6">
+                      <AttendanceTrendLineChart
+                        attendance={scopedAttendance}
+                        title="Attendance Trend (7 Days)"
+                        subtitle="Daily logged shifts and verified shifts over recent days"
                       />
                     </div>
                   </div>

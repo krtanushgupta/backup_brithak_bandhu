@@ -26,7 +26,7 @@ import type {
   UserPrivatePii,
 } from '../types';
 
-const ADMIN_EMAIL = 'tejalight234@gmail.com';
+const ADMIN_EMAIL = 'krtanushgupta@gmail.com';
 
 export interface PhoneSessionUser {
   uid: string;
@@ -182,20 +182,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsRoleSwitcherDemoIsolated(isolated);
         setRoleSwitcherIsolationHeader(isolated);
 
-        // Skip normal onboarding for the backend-verified exclusive demo account
-        // without changing the underlying Firebase Auth UID or writing fake auth roles.
-        setAccount(
-          acct || {
+        // Skip normal onboarding for the backend-verified exclusive demo/admin account
+        // without changing the underlying Firebase Auth UID.
+        let resolvedAccount = acct;
+        if (!resolvedAccount) {
+          resolvedAccount = {
             id: user.uid,
             uid: user.uid,
             displayName: user.displayName || 'Tanush Gupta',
             accountType: resolvedRole,
-            organization: 'Apex Infra & Urban Projects (Demo)',
+            organization: 'Brithak Bandhu',
+            trade: 'General Construction',
             verificationStatus: 'Verified',
             createdAt: null,
             updatedAt: null,
-          },
-        );
+          };
+          // Idempotently persist the demo admin's users/{uid} document if missing
+          try {
+            const { doc: fsDoc, serverTimestamp: fsTs, setDoc: fsSetDoc } = await import(
+              'firebase/firestore'
+            );
+            const { db: fsDb } = await import('../services/firebase');
+            await fsSetDoc(fsDoc(fsDb, 'users', user.uid), {
+              uid: user.uid,
+              displayName: user.displayName || 'Tanush Gupta',
+              accountType: 'builder',
+              organization: 'Brithak Bandhu',
+              trade: 'General Construction',
+              verificationStatus: 'Verified',
+              createdAt: fsTs(),
+              updatedAt: fsTs(),
+            });
+          } catch (seedErr) {
+            console.warn('[Brithak Bandhu] Demo admin user doc initialization skipped:', seedErr);
+          }
+        }
+        setAccount(resolvedAccount);
         setPrivatePii(pii);
       } else {
         setPreviewPersonaState(null);

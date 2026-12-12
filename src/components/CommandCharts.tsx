@@ -1459,4 +1459,193 @@ export function WageOverviewBarChart({
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* 10. Attendance Trend Line Chart (Real Firestore Data Only)                 */
+/* -------------------------------------------------------------------------- */
+
+interface AttendanceTrendLineChartProps {
+  attendance: AttendanceRecord[];
+  title?: string;
+  subtitle?: string;
+}
+
+export function AttendanceTrendLineChart({
+  attendance,
+  title = 'Attendance Trend',
+  subtitle = 'Total logged shifts and verified shifts over the last 7 days',
+}: AttendanceTrendLineChartProps) {
+  const { theme, isDark } = useTheme();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const series = useMemo(() => {
+    const byDate = new Map<string, { label: string; dateKey: string; total: number; verified: number }>();
+    const today = new Date();
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate(),
+      ).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('en-IN', { weekday: 'short' });
+      byDate.set(dateKey, { label, dateKey, total: 0, verified: 0 });
+    }
+
+    for (const a of attendance) {
+      const bucket = byDate.get(a.dateKey);
+      if (!bucket) continue;
+      bucket.total += 1;
+      if (a.status === 'Verified' || a.locked || a.otpVerified) {
+        bucket.verified += 1;
+      }
+    }
+
+    return Array.from(byDate.values());
+  }, [attendance]);
+
+  const hasData = series.some((s) => s.total > 0);
+  const maxVal = Math.max(1, ...series.map((s) => s.total));
+  const width = 440;
+  const height = 148;
+  const padX = 24;
+  const padY = 18;
+  const usableW = width - padX * 2;
+  const usableH = height - padY * 2;
+
+  const toCoords = (vals: number[]) =>
+    vals.map((val, idx) => ({
+      x: padX + (vals.length > 1 ? (idx / (vals.length - 1)) * usableW : usableW / 2),
+      y: height - padY - (val / maxVal) * usableH,
+      val,
+    }));
+
+  const totalCoords = toCoords(series.map((s) => s.total));
+  const verifiedCoords = toCoords(series.map((s) => s.verified));
+  const totalPath = totalCoords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const verifiedPath = verifiedCoords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaPath =
+    totalCoords.length > 0
+      ? `${totalPath} L${totalCoords[totalCoords.length - 1].x},${height - padY} L${totalCoords[0].x},${height - padY} Z`
+      : '';
+
+  const totalCount = series.reduce((sum, s) => sum + s.total, 0);
+  const verifiedCount = series.reduce((sum, s) => sum + s.verified, 0);
+
+  return (
+    <DotMatrixSurface
+      theme={theme}
+      accent="neutral"
+      className="p-6 rounded-2xl bb-glass-dark transition-colors hover:border-zinc-300 dark:hover:border-white/[0.17]"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+              {title}
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
+              <span className="w-2 h-2 rounded-full bg-red-500" />
+              {totalCount} logged
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              {verifiedCount} verified
+            </span>
+          </div>
+        </div>
+
+        {!hasData ? (
+          <div className="py-10 px-4 text-center text-xs text-zinc-500 dark:text-zinc-400 border border-dashed border-zinc-200 dark:border-white/[0.08] rounded-xl">
+            No attendance logged in the last 7 days. The trend line updates automatically as shifts are recorded.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-36 overflow-visible" aria-label={title}>
+              <defs>
+                <linearGradient id="bbAttArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#EF4444" stopOpacity={isDark ? 0.22 : 0.14} />
+                  <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {[0, 0.5, 1].map((t) => {
+                const y = height - padY - t * usableH;
+                return (
+                  <line
+                    key={t}
+                    x1={padX}
+                    y1={y}
+                    x2={width - padX}
+                    y2={y}
+                    stroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'}
+                    strokeDasharray="3 4"
+                  />
+                );
+              })}
+              {areaPath && <path d={areaPath} fill="url(#bbAttArea)" />}
+              <motion.path
+                d={totalPath}
+                fill="none"
+                stroke="#EF4444"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0 }}
+                whileInView={{ pathLength: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.7, ease: BB_EASE }}
+              />
+              <motion.path
+                d={verifiedPath}
+                fill="none"
+                stroke="#10B981"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0 }}
+                whileInView={{ pathLength: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.85, ease: BB_EASE }}
+              />
+              {totalCoords.map((pt, idx) => (
+                <g
+                  key={series[idx].dateKey}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  className="cursor-pointer"
+                >
+                  <circle cx={pt.x} cy={pt.y} r={hoveredIdx === idx ? 5 : 3} fill="#EF4444" />
+                  <circle
+                    cx={verifiedCoords[idx].x}
+                    cy={verifiedCoords[idx].y}
+                    r={hoveredIdx === idx ? 5 : 3}
+                    fill="#10B981"
+                  />
+                  <rect x={pt.x - 18} y={0} width={36} height={height} fill="transparent" />
+                </g>
+              ))}
+            </svg>
+            <div className="flex items-center justify-between px-4 text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+              {series.map((s, idx) => (
+                <span
+                  key={s.dateKey}
+                  className={hoveredIdx === idx ? 'text-zinc-900 dark:text-white font-semibold' : ''}
+                >
+                  {s.label}
+                </span>
+              ))}
+            </div>
+            {hoveredIdx !== null && (
+              <div className="text-[11px] font-mono text-zinc-600 dark:text-zinc-300 text-center tabular-nums">
+                {series[hoveredIdx].dateKey}: {series[hoveredIdx].total} logged · {series[hoveredIdx].verified} verified
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </DotMatrixSurface>
+  );
+}
+
 export { Users };

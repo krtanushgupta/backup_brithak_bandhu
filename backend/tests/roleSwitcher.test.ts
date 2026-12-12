@@ -46,8 +46,8 @@ test('allowlist grants access ONLY to verified Google sign-in for the exclusive 
   assert.equal(isRoleSwitcherEligible(canonicalGoogle), true);
   assert.equal(isRoleSwitcherEligible(spacedLiteralGoogle), true);
 
-  // Never grants admin privileges to the allowlisted account
-  assert.equal(isAdminUser(canonicalGoogle), false);
+  // Exclusive verified Google account matches the designated admin identity
+  assert.equal(isAdminUser(canonicalGoogle), true);
   assert.equal(isAdminUser(spacedLiteralGoogle), false);
 
   // Rejects unverified email

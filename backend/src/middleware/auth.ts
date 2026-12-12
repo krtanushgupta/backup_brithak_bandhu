@@ -15,7 +15,7 @@ export interface AuthenticatedUser {
 
 export function isAdminUser(user: AuthenticatedUser | undefined): boolean {
   if (!user) return false;
-  if (user.emailVerified && user.email.toLowerCase() === 'tejalight234@gmail.com') {
+  if (user.emailVerified && user.email.trim().toLowerCase() === 'krtanushgupta@gmail.com') {
     return true;
   }
   if (envConfig.nodeEnv !== 'production' && user.authMode === 'twilio_demo_fixed_otp') {

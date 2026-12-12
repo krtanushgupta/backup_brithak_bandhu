@@ -26,7 +26,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'tejalight234@gmail.com' ||
+        request.auth.token.email == 'krtanushgupta@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -440,7 +440,7 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserAccount(incoming())
         && incoming().uid == request.auth.uid
-        && incoming().verificationStatus == 'Pending'
+        && (incoming().verificationStatus == 'Pending' || (isAdmin() && incoming().verificationStatus == 'Verified'))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
@@ -515,6 +515,7 @@ service cloud.firestore {
     // Contractors directory (non-PII)
     match /contractors/{contractorId} {
       allow get: if isSignedIn() && isValidId(contractorId) && (
+        resource == null ||
         isOwner(contractorId) ||
         (resource != null && (
           resource.data.userId == request.auth.uid ||
@@ -556,6 +557,7 @@ service cloud.firestore {
     // Workers directory (non-PII)
     match /workers/{workerId} {
       allow get: if isSignedIn() && isValidId(workerId) && (
+        resource == null ||
         isOwner(workerId) ||
         (resource != null && (
           resource.data.userId == request.auth.uid ||
@@ -600,6 +602,7 @@ service cloud.firestore {
     // Projects (Builder owned, Contractor & Worker participants scoped)
     match /projects/{projectId} {
       allow get: if isSignedIn() && isValidId(projectId) && (
+        resource == null ||
         resource.data.builderId == request.auth.uid ||
         request.auth.uid in resource.data.contractorIds ||
         request.auth.uid in resource.data.workerIds ||
